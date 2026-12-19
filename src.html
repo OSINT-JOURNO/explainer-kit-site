@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explainer Kit · explainer videos from one text file</title>
+<meta name="claude:search" content="A scroll-driven sales page for Explainer Kit, a tool that turns one text file into narrated explainer videos. Scrolling plays the story like a video: a 3D globe flies to India, a map draws itself, numbers count up and a hand-drawn paper sheet slides in. Below are a gallery of visuals, paper-style pricing cards and a request form that writes an email.">
+<meta name="description" content="Make narrated explainer videos with glowing maps, 3D globes, terrain fly-overs and hand-drawn data, from one text file. Runs on your laptop.">
+<meta property="og:title" content="Explainer Kit · explainer videos from one text file">
+<meta property="og:description" content="Glowing maps, 3D globes, terrain fly-overs, hand-drawn data, word-timed captions. One text file in, one video out.">
+<meta property="og:image" content="media/pro_demo_poster.jpg">
+<style>
+@font-face{font-family:Anton;src:url(fonts/Anton-Regular.ttf)}
+@font-face{font-family:Inter;src:url(fonts/Inter.ttf);font-weight:100 900}
+@font-face{font-family:Serif;src:url(fonts/DMSerifDisplay-Regular.ttf)}
+@font-face{font-family:Hand;src:url(fonts/PatrickHand-Regular.ttf)}
+:root{--bg:#06080c;--panel:#0d1219;--line:#1c2633;--ink:#e9eef4;--dim:#8a97a8;--green:#60c54f;--cyan:#28cdff;--yellow:#ffd23f;--saffron:#ff9933;--red:#ff3b47;--paper:#efe8da;--pink:#2b2620}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit}
+.grid-bg{background-image:linear-gradient(rgba(96,197,79,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(96,197,79,.05) 1px,transparent 1px);background-size:48px 48px}
+.glow-g{color:var(--green);text-shadow:0 0 18px rgba(96,197,79,.75),0 0 46px rgba(96,197,79,.35)}
+.glow-y{color:var(--yellow);text-shadow:0 0 18px rgba(255,210,63,.7),0 0 46px rgba(255,210,63,.3)}
+.chip{display:inline-flex;align-items:center;gap:8px;font:700 12px/1 Inter;letter-spacing:.14em;text-transform:uppercase;padding:8px 14px;border-radius:99px;border:1px solid rgba(96,197,79,.55);color:var(--green);background:rgba(96,197,79,.08);box-shadow:0 0 18px rgba(96,197,79,.18)}
+.chip:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.chip.y{color:var(--yellow);border-color:rgba(255,210,63,.55);background:rgba(255,210,63,.07)}
+.chip.c{color:var(--cyan);border-color:rgba(40,205,255,.55);background:rgba(40,205,255,.07)}
+.btn{display:inline-flex;align-items:center;gap:10px;font:700 15px Inter;padding:14px 24px;border-radius:12px;border:0;cursor:pointer;text-decoration:none;transition:transform .2s,box-shadow .2s}
+.btn.main{background:var(--green);color:#04100a;box-shadow:0 0 0 1px rgba(255,255,255,.1) inset,0 8px 30px rgba(96,197,79,.35)}
+.btn.main:hover{transform:translateY(-2px);box-shadow:0 12px 40px rgba(96,197,79,.5)}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--green)}
+
+/* ---------- player bar (scroll = playhead) ---------- */
+.bar{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:18px;padding:12px 22px;background:linear-gradient(#06080cee,#06080cb0);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.bar .brand{font:400 22px Anton;letter-spacing:.04em;text-decoration:none;white-space:nowrap}
+.bar .brand b{color:var(--green);font-weight:400}
+.bar .by{font-size:12px;color:var(--dim);white-space:nowrap}
+.bar nav{margin-left:auto;display:flex;gap:22px;font-size:14px;color:var(--dim)}
+.bar nav a{text-decoration:none}.bar nav a:hover{color:var(--ink)}
+.bar .tc{font:600 12px ui-monospace,monospace;color:var(--dim);min-width:92px;text-align:right}
+.bar .btn{padding:9px 16px;font-size:13px;white-space:nowrap}
+.track{position:absolute;left:0;right:0;bottom:-1px;height:3px;background:#111821}
+.track i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--green);box-shadow:0 0 12px var(--green)}
+.track u{position:absolute;top:-3px;width:2px;height:9px;background:#3a4656}
+@media(max-width:860px){.bar nav,.bar .by{display:none}.bar .tc{margin-left:auto}}
+@media(max-width:420px){.bar .tc{display:none}.bar .btn{margin-left:auto}}
+
+/* ---------- the scroll story ---------- */
+.story{position:relative}
+.stage{position:sticky;top:0;height:100vh;overflow:hidden}
+.stage .layer{position:absolute;inset:0;opacity:0;transition:opacity .9s ease,transform 1.2s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.stage .layer.on{opacity:1}
+.stage .vignette{position:absolute;inset:0;background:radial-gradient(ellipse at 65% 50%,transparent 40%,rgba(6,8,12,.85) 100%);pointer-events:none}
+#globe{position:absolute;inset:0}
+#globe canvas{display:block}
+.layer.map{display:flex;align-items:center;justify-content:flex-end;padding:9vh 6vw 14vh 40vw}
+.layer.map svg{width:100%;height:100%;overflow:visible}
+.layer.nums,.layer.sheet,.layer.phone{display:flex;align-items:center;justify-content:center;padding:10vh 4vw 14vh 42vw}
+.steps{position:relative;margin-top:-100vh;z-index:3;pointer-events:none}
+.step{min-height:110vh;display:flex;align-items:center;padding:0 0 0 6vw}
+.step:first-child{min-height:100vh}
+.step .card{pointer-events:auto;max-width:430px;padding:28px 30px;border-radius:18px;background:rgba(9,13,19,.72);border:1px solid var(--line);backdrop-filter:blur(8px);box-shadow:0 30px 80px rgba(0,0,0,.5)}
+.step .card .n{font:400 15px Anton;letter-spacing:.12em;color:var(--dim)}
+.step h2{font:400 clamp(34px,4.2vw,58px)/1.02 Anton;margin:6px 0 12px;letter-spacing:.01em;text-transform:uppercase}
+.step p{margin:0;color:#c3ccd8}
+.step code{font:13px ui-monospace,monospace;color:var(--cyan)}
+.hero h1{font:400 clamp(46px,7.4vw,118px)/.95 Anton;margin:18px 0 18px;text-transform:uppercase;letter-spacing:.005em}
+.hero p.lead{font-size:19px;color:#c3ccd8;max-width:520px;margin:0 0 26px}
+.hero .card{background:none;border:0;box-shadow:none;backdrop-filter:none;padding:0;max-width:640px}
+.scrollhint{margin-top:34px;font:15px Hand;color:var(--dim);display:flex;gap:10px;align-items:center}
+.scrollhint span{display:inline-block;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(6px)}}
+@media(max-width:860px){
+  .layer.map,.layer.nums,.layer.sheet,.layer.phone{padding:12vh 5vw 40vh 5vw;justify-content:center}
+  .step{padding:0 4vw;align-items:flex-end;padding-bottom:16vh}
+  .step:first-child{align-items:center;padding-bottom:0}
+  .step .card{max-width:none;width:100%}
+  .hero .card{background:rgba(6,8,12,.55);padding:20px;border-radius:16px}
+}
+
+/* captions, our video style */
+.caps{position:absolute;left:0;right:0;bottom:6vh;display:flex;justify-content:center;flex-wrap:wrap;gap:0 .32em;padding:0 8vw 0 40vw;font:900 clamp(20px,2.1vw,30px)/1.25 Inter;text-transform:uppercase;letter-spacing:.01em;pointer-events:none;z-index:2}
+.caps span{color:#fff;opacity:.35;transform:translateY(6px);transition:opacity .15s,transform .15s,color .15s;-webkit-text-stroke:0;text-shadow:0 2px 0 #000,0 0 10px #000,2px 2px 0 #000,-2px -2px 0 #000,2px -2px 0 #000,-2px 2px 0 #000}
+.caps span.on{opacity:1;transform:none}
+.caps span.cur{color:var(--yellow);transform:scale(1.06)}
+@media(max-width:860px){.caps{display:none}}
+
+/* map */
+.india path.outline{fill:rgba(255,153,51,.07);stroke:var(--saffron);stroke-width:2.2;filter:drop-shadow(0 0 6px rgba(255,153,51,.9)) drop-shadow(0 0 18px rgba(255,153,51,.45))}
+.india path.route{fill:none;stroke:var(--cyan);stroke-width:5;stroke-linecap:round;filter:drop-shadow(0 0 6px var(--cyan)) drop-shadow(0 0 16px rgba(40,205,255,.6))}
+.india .pin circle.dot{fill:var(--yellow);stroke:#fff;stroke-width:3}
+.india .pin circle.ring{fill:none;stroke:var(--yellow);stroke-width:2;animation:ring 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes ring{from{transform:scale(.6);opacity:1}to{transform:scale(2.6);opacity:0}}
+.india .pin{opacity:0;transition:opacity .5s}
+.india .pin.on{opacity:1}
+.india .tag rect{fill:#0b1118;stroke:rgba(255,210,63,.6)}
+.india .tag text{font:800 22px Inter;fill:#fff;letter-spacing:.04em}
+.india .tag text.s{font:600 14px Inter;fill:var(--yellow);letter-spacing:.02em}
+.india .tag line{stroke:var(--yellow);stroke-width:2}
+.india .grid line{stroke:rgba(40,205,255,.07)}
+
+/* counters */
+.nums .box{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:min(640px,100%)}
+.stat{background:rgba(13,18,25,.85);border:1px solid var(--line);border-radius:16px;padding:22px 24px;text-align:center}
+.stat b{display:block;font:400 clamp(54px,6vw,92px)/1 Anton}
+.stat small{display:block;margin-top:8px;font:700 12px Inter;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.stat:nth-child(1) b{color:var(--green);text-shadow:0 0 24px rgba(96,197,79,.6)}
+.stat:nth-child(2) b{color:var(--cyan);text-shadow:0 0 24px rgba(40,205,255,.6)}
+.stat:nth-child(3) b{color:var(--yellow);text-shadow:0 0 24px rgba(255,210,63,.55)}
+.stat:nth-child(4) b{color:var(--saffron);text-shadow:0 0 24px rgba(255,153,51,.55)}
+
+/* paper sheet */
+.paper{position:relative;width:min(560px,100%);background:var(--paper);color:var(--pink);border-radius:6px;padding:34px 38px 30px;box-shadow:0 40px 90px rgba(0,0,0,.6);transform:translateY(60px) rotate(1.5deg);transition:transform 1.1s cubic-bezier(.2,.7,.2,1)}
+.layer.on .paper{transform:rotate(-1deg)}
+.paper:before{content:"";position:absolute;inset:0;border-radius:6px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E");pointer-events:none}
+.paper .k{font:600 13px Inter;letter-spacing:.2em;text-transform:uppercase;opacity:.7}
+.paper h3{font:400 42px/1.05 Serif;margin:6px 0 4px}
+.paper .sub{font:22px Hand;color:#7a4d1c;margin-bottom:18px}
+.hbar{display:grid;grid-template-columns:150px 1fr 56px;align-items:center;gap:12px;font:22px Hand;margin:12px 0}
+.hbar .b{height:26px;border:2px solid var(--pink);border-radius:5px 9px 6px 8px;overflow:hidden;background:rgba(43,38,32,.04)}
+.hbar .b i{display:block;height:100%;width:0;transition:width 1.4s cubic-bezier(.2,.7,.2,1);background:repeating-linear-gradient(-45deg,var(--c) 0 7px,transparent 7px 11px)}
+.hbar .v{font:400 26px Anton;text-align:right}
+.paper .note{margin-top:18px;font:18px Hand;opacity:.75}
+.people{display:flex;gap:6px;margin-top:6px}
+.people svg{width:30px;height:46px}
+
+/* phone */
+.phonebox{display:flex;flex-direction:column;align-items:center;gap:14px}
+.phone-f{position:relative;width:min(300px,62vw,34vh);aspect-ratio:9/16;border-radius:34px;padding:10px;background:linear-gradient(145deg,#2a323c,#0c1016);box-shadow:0 0 0 1px #3a4552,0 40px 100px rgba(0,0,0,.7),0 0 80px rgba(96,197,79,.18)}
+.phone-f video{width:100%;height:100%;object-fit:cover;border-radius:26px;background:#000;display:block}
+.phone-f .snd{position:absolute;right:20px;bottom:22px;border:0;border-radius:99px;padding:8px 12px;font:700 12px Inter;background:rgba(0,0,0,.65);color:#fff;cursor:pointer;pointer-events:auto}
+.hand{font:21px/1.2 Hand;color:var(--yellow);transform:rotate(-3deg)}
+
+/* ---------- regular sections ---------- */
+section.s{position:relative;padding:120px 6vw;max-width:1280px;margin:0 auto}
+.ch{display:flex;align-items:baseline;gap:18px;margin-bottom:12px;opacity:0;transform:translateY(30px);transition:all .8s cubic-bezier(.2,.7,.2,1)}
+.ch.in{opacity:1;transform:none}
+.ch .num{font:400 clamp(70px,9vw,130px)/.8 Anton;color:transparent;-webkit-text-stroke:1.5px var(--green);filter:drop-shadow(0 0 10px rgba(96,197,79,.5))}
+.ch h2{font:400 clamp(34px,4.4vw,62px)/1 Anton;text-transform:uppercase;margin:0}
+.intro{color:#c3ccd8;max-width:640px;margin:4px 0 40px;font-size:18px}
+.tabs{display:flex;gap:10px;margin-bottom:26px;flex-wrap:wrap}
+.tabs button{font:700 13px Inter;letter-spacing:.08em;text-transform:uppercase;padding:9px 16px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--dim);cursor:pointer}
+.tabs button.on{color:var(--green);border-color:var(--green);box-shadow:0 0 16px rgba(96,197,79,.25)}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:18px}
+.tile{position:relative;border-radius:16px;overflow:hidden;aspect-ratio:9/16;background:#0b0f15;border:1px solid var(--line);transition:transform .35s,box-shadow .35s,border-color .35s;opacity:0;transform:translateY(24px)}
+.tile.in{opacity:1;transform:none}
+.tile:hover{transform:translateY(-6px) scale(1.03);box-shadow:0 20px 50px rgba(0,0,0,.6),0 0 30px rgba(96,197,79,.2);border-color:var(--green)}
+.tile img{width:100%;height:100%;object-fit:cover;display:block}
+.tile .lb{position:absolute;left:10px;bottom:10px;font:700 12px Inter;letter-spacing:.1em;text-transform:uppercase;background:rgba(6,8,12,.8);padding:6px 10px;border-radius:8px;border-left:3px solid var(--green)}
+.tile.pro .lb{border-left-color:var(--yellow)}
+.tile .pb{position:absolute;right:10px;top:10px;font:400 13px Anton;letter-spacing:.08em;color:#1b1400;background:var(--yellow);padding:3px 8px;border-radius:6px;box-shadow:0 0 14px rgba(255,210,63,.6)}
+.tile.hide{display:none}
+
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:20px}
+.fc{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--panel);display:flex;flex-direction:column;opacity:0;transform:translateY(24px);transition:all .7s}
+.fc.in{opacity:1;transform:none}
+.fc .im{height:230px;overflow:hidden;position:relative}
+.fc .im img{width:100%;height:100%;object-fit:cover;object-position:center 40%;transition:transform 6s linear}
+.fc:hover .im img{transform:scale(1.15)}
+.fc .tx{padding:18px 20px 22px}
+.fc h3{font:400 26px Anton;text-transform:uppercase;margin:0 0 6px;letter-spacing:.02em}
+.fc p{margin:0;color:#b4bfcc;font-size:15px}
+
+.steps4{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:18px;counter-reset:s}
+.st4{border:1px solid var(--line);border-radius:16px;padding:22px;background:var(--panel)}
+.st4:before{counter-increment:s;content:"0" counter(s);font:400 40px Anton;color:var(--green);text-shadow:0 0 16px rgba(96,197,79,.5)}
+.st4 h3{margin:6px 0 6px;font-size:19px}
+.st4 p{margin:0 0 12px;color:#b4bfcc;font-size:15px}
+.term{font:13px/1.55 ui-monospace,Menlo,monospace;background:#05070a;border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:#9fe08f;white-space:pre-wrap;word-break:break-word}
+.term .c{color:#5c6a7c}
+.claude{margin-top:26px;display:flex;gap:18px;align-items:center;border:1px dashed rgba(255,210,63,.45);border-radius:16px;padding:20px 24px;background:rgba(255,210,63,.04)}
+.claude .hand{transform:none;font-size:24px}
+
+/* pricing on paper */
+.price{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:26px;align-items:stretch}
+.pc{position:relative;background:var(--paper);color:var(--pink);border-radius:6px;padding:30px 30px 28px;box-shadow:0 30px 70px rgba(0,0,0,.55);display:flex;flex-direction:column;transition:transform .4s}
+.pc:nth-child(1){transform:rotate(-1.2deg)}.pc:nth-child(2){transform:rotate(.6deg) translateY(-10px)}.pc:nth-child(3){transform:rotate(1.3deg)}
+.pc:hover{transform:rotate(0) translateY(-14px)}
+.pc .k{font:600 12px Inter;letter-spacing:.2em;text-transform:uppercase;opacity:.65}
+.pc h3{font:400 38px/1 Serif;margin:6px 0 2px}
+.pc .amt{font:400 58px/1 Anton;margin:14px 0 2px}
+.pc .amt s{font-size:26px;opacity:.45;margin-left:8px}
+.pc .alt{font:19px Hand;color:#7a4d1c}
+.pc ul{list-style:none;padding:0;margin:18px 0 24px;font:20px/1.35 Hand;flex:1}
+.pc li{padding-left:28px;position:relative;margin:7px 0}
+.pc li:before{content:"✓";position:absolute;left:2px;top:0;font:700 18px Inter;color:#3c8a2e}
+.pc .btn{justify-content:center;background:var(--pink);color:var(--paper)}
+.pc.best .btn{background:#3c8a2e;color:#fff}
+.pc .stamp{position:absolute;top:-16px;right:18px;font:400 18px Anton;letter-spacing:.08em;color:#fff;background:var(--red);padding:6px 12px;transform:rotate(4deg);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.pc .scribble{position:absolute;left:-12px;bottom:-34px;font:20px Hand;color:var(--yellow);transform:rotate(-4deg)}
+.small{font-size:14px;color:var(--dim)}
+
+.buy{display:grid;grid-template-columns:1fr 1.1fr;gap:40px;align-items:start}
+@media(max-width:900px){.buy{grid-template-columns:1fr}}
+.flow{display:flex;flex-direction:column;gap:0}
+.flow .f{display:grid;grid-template-columns:54px 1fr;gap:14px;padding:16px 0;position:relative}
+.flow .f:not(:last-child):after{content:"";position:absolute;left:26px;top:66px;bottom:-6px;width:2px;background:linear-gradient(var(--green),transparent);box-shadow:0 0 10px var(--green)}
+.flow .d{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font:400 24px Anton;border:2px solid var(--green);color:var(--green);box-shadow:0 0 18px rgba(96,197,79,.35)}
+.flow h3{margin:4px 0 4px;font-size:19px}.flow p{margin:0;color:#b4bfcc;font-size:15px}
+form.req{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:26px;display:grid;gap:14px}
+form.req label{display:grid;gap:6px;font:600 13px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+form.req input,form.req select,form.req textarea{font:16px Inter;color:var(--ink);background:#070a0f;border:1px solid var(--line);border-radius:10px;padding:12px 14px;outline:none}
+form.req input:focus,form.req select:focus,form.req textarea:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(96,197,79,.15)}
+form.req .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:600px){form.req .row{grid-template-columns:1fr}}
+.mailrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--dim)}
+.mailrow code{color:var(--ink);font:14px ui-monospace,monospace}
+.mailrow button{font:600 12px Inter;border:1px solid var(--line);background:transparent;color:var(--dim);border-radius:8px;padding:6px 10px;cursor:pointer}
+details{border-bottom:1px solid var(--line);padding:18px 0}
+summary{cursor:pointer;font-weight:700;font-size:18px;list-style:none;display:flex;justify-content:space-between}
+summary:after{content:"+";color:var(--green);font:400 26px Anton}
+details[open] summary:after{content:"–"}
+details p{color:#b4bfcc;margin:10px 0 0}
+footer{border-top:1px solid var(--line);padding:40px 6vw 60px;color:var(--dim);font-size:13px;max-width:1280px;margin:0 auto}
+footer b{color:var(--ink)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="#top">EXPLAINER <b>KIT</b></a>
+  <span class="by">by OSINT JOURNO</span>
+  <nav><a href="#visuals">Visuals</a><a href="#pro">Pro</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a></nav>
+  <span class="tc" id="tc">00:00 / 01:30</span>
+  <a class="btn main" href="#buy" data-plan="Pro">Request to buy</a>
+  <div class="track"><i id="prog"></i></div>
+</header>
+
+<!-- ================= THE SCROLL STORY ================= -->
+<div class="story" id="top">
+  <div class="stage grid-bg" id="stage">
+    <div class="layer on" data-l="globe"><div id="globe"></div></div>
+    <div class="layer map" data-l="map">
+      <svg class="india" id="india" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <div class="layer nums" data-l="nums">
+      <div class="box">
+        <div class="stat"><b data-to="20">0</b><small>visual types</small></div>
+        <div class="stat"><b data-to="4">0</b><small>3D &amp; paper scenes (Pro)</small></div>
+        <div class="stat"><b data-to="0" data-from="37">37</b><small>layout issues, checked</small></div>
+        <div class="stat"><b data-to="0" data-pre="₹" data-from="999">₹999</b><small>per month. no subscription</small></div>
+      </div>
+    </div>
+    <div class="layer sheet" data-l="sheet">
+      <div class="paper">
+        <div class="k">hand-drawn sheet</div>
+        <h3>What goes into one video?</h3>
+        <div class="sub">counted from the Pro demo</div>
+        <div class="hbar"><span>visuals</span><div class="b"><i style="--c:#3b6fb6" data-w="70"></i></div><span class="v">7</span></div>
+        <div class="hbar"><span>3D scenes</span><div class="b"><i style="--c:#c0392b" data-w="40"></i></div><span class="v">4</span></div>
+        <div class="hbar"><span>commands</span><div class="b"><i style="--c:#c98a1b" data-w="50"></i></div><span class="v">5</span></div>
+        <div class="hbar"><span>hand edits</span><div class="b"><i style="--c:#3c8a2e" data-w="0"></i></div><span class="v">0</span></div>
+        <div class="people" id="people"></div>
+        <div class="note">↑ every number here comes from the script, not a timeline</div>
+      </div>
+    </div>
+    <div class="layer phone" data-l="phone">
+      <div class="phonebox">
+        <div class="phone-f"><video id="vidStage" src="media/pro_demo.mp4" poster="media/pro_demo_poster.jpg" muted loop playsinline preload="metadata"></video><button class="snd" data-v="vidStage">🔇 sound</button></div>
+        <div class="hand">↑ the whole thing, rendered by the kit. 53 seconds.</div>
+      </div>
+    </div>
+    <div class="vignette"></div>
+    <div class="caps" id="caps"></div>
+  </div>
+
+  <div class="steps">
+    <div class="step hero" data-l="globe" data-cam="world" data-cap="This page works like one of our videos. Scroll, and it plays.">
+      <div class="card">
+        <span class="chip">for creators, newsrooms &amp; OSINT teams</span>
+        <h1>Explainer videos<br><span class="glow-g">from one text file.</span></h1>
+        <p class="lead">Glowing maps, 3D globes, terrain fly-overs, hand-drawn data and captions timed to every word, rendered on your own laptop. You write the story. The kit makes the video.</p>
+        <a class="btn main" href="#pricing">See plans</a>&nbsp; <a class="btn ghost" href="#demo">Watch the demo</a>
+        <div class="scrollhint"><span>↓</span> scroll to press play</div>
+      </div>
+    </div>
+    <div class="step" data-l="globe" data-cam="india" data-cap="Every story starts somewhere on Earth.">
+      <div class="card"><div class="n">CH.01</div><h2>The camera flies <span class="glow-y">on cue</span></h2>
+        <p>Name a place in your narration and the 3D globe flies there on that exact word. Countries glow, flight paths arc across, the rest of the world dims.</p></div>
+    </div>
+    <div class="step" data-l="map" data-p="draw" data-cap="Then the map draws itself, with real coordinates and official borders.">
+      <div class="card"><div class="n">CH.02</div><h2>Maps that <span class="glow-g">draw themselves</span></h2>
+        <p>Real coordinates, glowing borders, relief shading. India is drawn with its official boundaries. Keep scrolling and watch it draw.</p></div>
+    </div>
+    <div class="step" data-l="map" data-p="route" data-cap="Routes glow in. Pins label themselves. Nothing is placed by hand.">
+      <div class="card"><div class="n">CH.03</div><h2>Routes, pins, <span class="glow-y">labels</span></h2>
+        <p>Lines draw along the route, pins pop on the word you say, and labels flip sides so they never leave the frame.</p></div>
+    </div>
+    <div class="step" data-l="nums" data-cap="Numbers count up on the exact word you say them.">
+      <div class="card"><div class="n">CH.04</div><h2>Numbers that <span class="glow-g">land</span></h2>
+        <p>Stats count up, bars grow, charts draw themselves. A layout checker catches every overlapping or cut-off word before you render.</p></div>
+    </div>
+    <div class="step" data-l="sheet" data-cap="Data can turn into a hand-drawn page, drawn on cue.">
+      <div class="card"><div class="n">CH.05</div><h2>Or draw it <span class="glow-y">by hand</span></h2>
+        <p>Paper data pages with sketched bars, little people for "3 in 10", country outlines and timetables. Each block draws itself on its cue word.</p></div>
+    </div>
+    <div class="step" id="demo" data-l="phone" data-cap="Out comes a finished video. Voice, music, captions, credits.">
+      <div class="card"><div class="n">CH.06</div><h2>One command. <span class="glow-g">Finished video.</span></h2>
+        <p>A free local voice narrates, captions pop word by word, music and sounds sit under the voice, and every photo gets its credit line. Vertical for Reels and Shorts, or landscape for YouTube.</p>
+        <p style="margin-top:12px"><code>python explainer.py render my_story</code></p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= VISUALS ================= -->
+<section class="s" id="visuals">
+  <div class="ch"><span class="num">07</span><h2>Every visual in the kit</h2></div>
+  <p class="intro">16 visuals come free. Pro adds four scenes that render in 3D or on paper. Each one switches on a word you say.</p>
+  <div class="tabs" id="tabs"><button class="on" data-f="all">All 20</button><button data-f="free">Free</button><button data-f="pro">Pro</button></div>
+  <div class="gal" id="gal"></div>
+</section>
+
+<!-- ================= PRO ================= -->
+<section class="s" id="pro">
+  <div class="ch"><span class="num">08</span><h2>Pro: <span class="glow-y">stop the scroll</span></h2></div>
+  <p class="intro">The scenes from the demo. All four render on an ordinary laptop: no graphics card, no paid software.</p>
+  <div class="feat" id="feat"></div>
+  <div class="feat" style="margin-top:20px">
+    <div class="fc"><div class="tx"><h3>Natural voice</h3><p>Livelier intonation for the free narration voice. Stress or soften chosen words, and every word keeps its exact timing.</p></div></div>
+    <div class="fc"><div class="tx"><h3>Real sounds on cue</h3><p>Your own recordings land on the words you choose, with ambience under each section. They are always mixed below the voice.</p></div></div>
+    <div class="fc"><div class="tx"><h3>Story templates</h3><p>Geolocation, data map and case file. Each is a complete, working script, ready for your story.</p></div></div>
+  </div>
+</section>
+
+<!-- ================= HOW ================= -->
+<section class="s" id="how">
+  <div class="ch"><span class="num">09</span><h2>How it works</h2></div>
+  <p class="intro">No editing timeline. You write a script file in plain words and the kit does the rest.</p>
+  <div class="steps4">
+    <div class="st4"><h3>Write the story</h3><p>Narration plus one visual per idea, in <code>script.json</code>.</p><div class="term">{"type": "flyover",
+ "cue": "^Fly",
+ "routes": [...]}</div></div>
+    <div class="st4"><h3>Narrate</h3><p>A free voice runs on your machine, with natural intonation in Pro.</p><div class="term">$ python explainer.py voice my_story</div></div>
+    <div class="st4"><h3>Check</h3><p>Every frame is checked for overlapping or cut-off text.</p><div class="term">$ python explainer.py check my_story
+<span class="c"># layout issues: 0</span></div></div>
+    <div class="st4"><h3>Render</h3><p>The finished MP4, plus a cover image.</p><div class="term">$ python explainer.py render my_story
+<span class="c"># done: my_story.mp4</span></div></div>
+  </div>
+  <div class="claude"><div class="hand">✦ Works with Claude</div><div>The kit comes with a Claude Code skill. Ask <i>"make a vertical explainer about …"</i> and Claude researches, writes the script, picks the visuals, checks the layout and renders it with the kit.</div></div>
+</section>
+
+<!-- ================= PRICING ================= -->
+<section class="s" id="pricing">
+  <div class="ch"><span class="num">10</span><h2>Pick your plan</h2></div>
+  <p class="intro">Pay once and keep it. No subscription. Every plan comes with setup help over email.</p>
+  <div class="price">
+    <div class="pc"><div class="k">free</div><h3>Explainer Kit</h3><div class="amt">₹0</div><div class="alt">free forever</div>
+      <ul><li>16 visuals, including maps, charts, timelines and 3D terrain stills</li><li>vertical + landscape</li><li>free local voice, word-timed captions</li><li>layout checker</li><li>Claude Code skill</li></ul>
+      <a class="btn" href="#buy" data-plan="Free">Get it free</a></div>
+    <div class="pc best"><span class="stamp">LAUNCH PRICE</span><div class="k">pro</div><h3>Explainer Kit Pro</h3><div class="amt">₹1,999<s>₹2,499</s></div><div class="alt">or $29 outside India (later $39)</div>
+      <ul><li>everything in Free</li><li>3D globe, terrain fly-overs</li><li>hand-drawn data sheets</li><li>360° photo look-arounds</li><li>natural voice + sounds on cue</li><li>3 story templates + the demo project</li></ul>
+      <a class="btn" href="#buy" data-plan="Pro">Request Pro</a><span class="scribble">most people pick this ↑</span></div>
+    <div class="pc"><div class="k">made for you</div><h3>Custom</h3><div class="amt" style="font-size:46px">from ₹15,000</div><div class="alt">or from $199 outside India</div>
+      <ul><li>everything in Pro</li><li>your brand: logo, colours, fonts, end card</li><li>visuals designed for your beat, e.g. elections, shipping, weather</li><li>a Claude skill tuned to your newsroom's style</li><li>a set-up call + first video made with you</li></ul>
+      <a class="btn" href="#buy" data-plan="Custom">Ask for a quote</a></div>
+  </div>
+  <p class="small" style="margin-top:46px">Prices include setup help. GST invoice on request. Bulk or team licences: ask.</p>
+</section>
+
+<!-- ================= BUY ================= -->
+<section class="s" id="buy">
+  <div class="ch"><span class="num">11</span><h2>How buying works</h2></div>
+  <div class="buy">
+    <div class="flow">
+      <div class="f"><div class="d">1</div><div><h3>Send a request</h3><p>Fill in the form. It opens an email to us that's already written. Just press send.</p></div></div>
+      <div class="f"><div class="d">2</div><div><h3>Get a payment link</h3><p>We reply within a day with a secure payment link. In India: UPI, cards or netbanking. Outside India: card or PayPal.</p></div></div>
+      <div class="f"><div class="d">3</div><div><h3>Download &amp; start</h3><p>You get the download link and setup notes. Stuck on setup? Reply to the same email and we'll help.</p></div></div>
+      <div class="f"><div class="d">+</div><div><h3>Custom builds</h3><p>Tell us what you make. We send a short plan and a quote, then build your version.</p></div></div>
+    </div>
+    <form class="req" id="req">
+      <div class="row"><label>Your name<input name="name" required autocomplete="name"></label><label>Your email<input name="email" type="email" required autocomplete="email"></label></div>
+      <div class="row"><label>Plan<select name="plan"><option>Pro</option><option>Free</option><option>Custom</option></select></label><label>Country<input name="country" placeholder="India" autocomplete="country-name"></label></div>
+      <label>What do you make? <span style="text-transform:none;letter-spacing:0;font-weight:400">(channel, newsroom, topics; helps for Custom)</span><textarea name="about" rows="3"></textarea></label>
+      <button class="btn main" type="submit" style="justify-content:center">Write the email →</button>
+      <div class="mailrow">or write to us directly: <code id="mail">team@osintjourno.com</code><button type="button" id="copy">copy</button></div>
+    </form>
+  </div>
+</section>
+
+<!-- ================= FAQ ================= -->
+<section class="s" id="faq">
+  <div class="ch"><span class="num">12</span><h2>Questions</h2></div>
+  <details><summary>Do I need to know how to code?</summary><p>No. You edit a text file: narration plus a list of visuals, with examples for every one. With Claude Code, the included skill can write it with you.</p></details>
+  <details><summary>What computer do I need?</summary><p>Windows (with WSL), macOS or Linux, with Python 3.11+ and about 2 GB of free space. No graphics card needed. The 3D scenes render on the CPU: a 5-second fly-over takes roughly 10–15 minutes on a normal laptop, so you can start it and walk away.</p></details>
+  <details><summary>Can I use the videos commercially?</summary><p>Yes. Videos you make are yours. Credit third-party photos, footage and data as their licences require. The kit adds credit lines for you.</p></details>
+  <details><summary>Does it need the internet?</summary><p>Only to download the voice once, and while rendering maps and 3D scenes (map tiles and imagery). Narration and normal rendering run offline.</p></details>
+  <details><summary>Which languages?</summary><p>English (UK and US) is fully tested. The voice model also has Hindi, Spanish, French, Italian, Portuguese, Japanese and Chinese voices, which aren't tested in the kit yet. Ask us if you need one.</p></details>
+  <details><summary>What if it doesn't run on my machine?</summary><p>Email us and we'll fix it with you. If we can't get it running within 14 days, you get your money back.</p></details>
+</section>
+
+<footer>
+  <b>Explainer Kit</b> by OSINT JOURNO · <a href="mailto:team@osintjourno.com">team@osintjourno.com</a><br><br>
+  Demo credits: 360° street photo by Biswarup Ganguly, Wikimedia Commons, CC BY 3.0 (edges extended) · Globe: NASA Blue Marble / Earth at Night (public domain) · Satellite imagery: Sentinel-2 cloudless by EOX (CC BY 4.0) · Terrain: AWS Terrain Tiles · Map borders: Natural Earth (public domain), India per official boundaries · Fonts: Anton, Inter, DM Serif Display, Patrick Hand (SIL OFL) · 3D: three.js (MIT).
+</footer>
+
+<script>
+const INDIA = __INDIA__;
+const MAIL = 'team@osintjourno.com';
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = k => 1 - Math.pow(1 - clamp(k), 3);
+
+/* ---------- gallery + pro cards ---------- */
+const FREE = ['title', 'stat', 'bars', 'chart', 'list', 'compare', 'timeline', 'photo', 'quote', 'terminal', 'map', 'terrain3d', 'wipe', 'article', 'clip', 'outro'];
+const PRO = {globe: ['3D globe', 'The camera flies between places on cue. Countries glow in up to three colours, and arcs and pings mark the story. Day, cloud or night Earth.'],
+  flyover: ['Terrain fly-over', 'A drone-style flight over real 3D terrain and satellite imagery. Routes draw along the ground and places label themselves.'],
+  sheet: ['Hand-drawn sheets', 'Numbers, bars, "3 in 10" people, country outlines and timetables, sketched on paper as you speak.'],
+  pano: ['360° look-around', 'Turn and zoom inside a street-level 360° photo, boxing each clue as you name it. Built for geolocation stories.']};
+const gal = document.getElementById('gal');
+[...Object.keys(PRO).map(k => [k, 1]), ...FREE.map(k => [k, 0])].forEach(([k, pro]) => {
+  const d = document.createElement('div'); d.className = 'tile' + (pro ? ' pro' : ''); d.dataset.f = pro ? 'pro' : 'free';
+  d.innerHTML = `<img loading="lazy" src="img/${k}.jpg" alt="${k} visual"><span class="lb">${k}</span>${pro ? '<span class="pb">PRO</span>' : ''}`; gal.appendChild(d);
+});
+document.getElementById('tabs').onclick = e => { const f = e.target.dataset.f; if (!f) return;
+  [...e.currentTarget.children].forEach(b => b.classList.toggle('on', b === e.target));
+  gal.querySelectorAll('.tile').forEach(t => t.classList.toggle('hide', f !== 'all' && t.dataset.f !== f)); };
+const feat = document.getElementById('feat');
+Object.entries(PRO).forEach(([k, [h, p]]) => { const d = document.createElement('div'); d.className = 'fc';
+  d.innerHTML = `<div class="im"><img loading="lazy" src="img/${k}.jpg" alt="${h}"></div><div class="tx"><h3>${h}</h3><p>${p}</p></div>`; feat.appendChild(d); });
+
+/* ---------- reveal-on-view ---------- */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), {threshold: .15});
+document.querySelectorAll('.ch,.fc').forEach(el => io.observe(el));
+const io2 = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { const i = [...gal.children].indexOf(e.target); setTimeout(() => e.target.classList.add('in'), (i % 6) * 70); io2.unobserve(e.target); } }), {threshold: .1});
+gal.querySelectorAll('.tile').forEach(el => io2.observe(el));
+
+/* ---------- India map (official boundaries, from Natural Earth India point of view) ---------- */
+const svg = document.getElementById('india'), NS = 'http://www.w3.org/2000/svg';
+svg.setAttribute('viewBox', `-40 -40 ${INDIA.w + 80} ${INDIA.h + 80}`);
+const el = (t, a, p = svg) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); p.appendChild(e); return e; };
+const g0 = el('g', {class: 'grid'}); for (let x = 0; x < INDIA.w; x += 80) el('line', {x1: x, y1: -40, x2: x, y2: INDIA.h + 40}, g0); for (let y = 0; y < INDIA.h; y += 80) el('line', {x1: -40, y1: y, x2: INDIA.w + 40, y2: y}, g0);
+const outlines = INDIA.paths.map(d => el('path', {d, class: 'outline'}));
+outlines.forEach(p => { const L = p.getTotalLength(); p.style.strokeDasharray = L; p.style.strokeDashoffset = L; p._L = L; p.style.fillOpacity = 0; });
+const C = INDIA.cities, R = ['Delhi', 'Prayagraj', 'Kolkata'];
+const rp = 'M' + R.map(c => C[c].join(',')).join(' Q');
+const route = el('path', {d: `M${C.Delhi} Q${(C.Delhi[0] + C.Prayagraj[0]) / 2},${C.Delhi[1] - 60} ${C.Prayagraj} T${C.Kolkata}`, class: 'route'});
+const RL = route.getTotalLength(); route.style.strokeDasharray = RL; route.style.strokeDashoffset = RL;
+const pins = R.map((c, i) => { const g = el('g', {class: 'pin'}); const [x, y] = C[c];
+  el('circle', {cx: x, cy: y, r: 9, class: 'ring'}, g); el('circle', {cx: x, cy: y, r: 9, class: 'dot'}, g);
+  const left = c === 'Kolkata' ? 0 : 1, dx = left ? -40 : 40, w = c.length * 15 + 40;
+  const t = el('g', {class: 'tag'}, g); el('line', {x1: x, y1: y, x2: x + dx * .6, y2: y - 46}, t); el('line', {x1: x + dx * .6, y1: y - 46, x2: x + dx, y2: y - 46}, t);
+  const rx = left ? x + dx - w : x + dx; el('rect', {x: rx, y: y - 76, width: w, height: 58, rx: 8}, t);
+  const tx = el('text', {x: rx + 16, y: y - 51}, t); tx.textContent = c.toUpperCase();
+  const s = el('text', {x: rx + 16, y: y - 30, class: 's'}, t); s.textContent = ['start', 'via', 'the demo story'][i]; return g; });
+
+/* ---------- people for the paper sheet ---------- */
+const ppl = document.getElementById('people');
+for (let i = 0; i < 10; i++) ppl.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 30 46"><circle cx="15" cy="9" r="7" fill="none" stroke="#2b2620" stroke-width="2.2"/><path d="M4 44 Q5 20 15 19 Q25 20 26 44" fill="${i < 3 ? 'rgba(192,57,43,.55)' : 'none'}" stroke="#2b2620" stroke-width="2.2"/></svg>`);
+
+/* ---------- captions (word by word, our video style) ---------- */
+const caps = document.getElementById('caps'); let capTimer = null, capKey = '';
+function caption(text) {
+  if (text === capKey) return; capKey = text; clearInterval(capTimer); caps.innerHTML = '';
+  const ws = text.split(' ').map(w => { const s = document.createElement('span'); s.textContent = w; caps.appendChild(s); return s; });
+  let i = 0; capTimer = setInterval(() => { ws.forEach((s, j) => { s.classList.toggle('on', j <= i); s.classList.toggle('cur', j === i); }); if (++i > ws.length) clearInterval(capTimer); }, RM ? 1 : 260);
+}
+
+/* ---------- counters ---------- */
+let counted = false;
+function count() { if (counted) return; counted = true;
+  document.querySelectorAll('.stat b').forEach(b => { const to = +b.dataset.to, fr = +(b.dataset.from || 0), pre = b.dataset.pre || ''; const t0 = performance.now();
+    const f = now => { const k = ease((now - t0) / 1600); b.textContent = pre + Math.round(fr + (to - fr) * k).toLocaleString('en-IN'); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); }); }
+
+/* ---------- the story driver ---------- */
+const stage = document.getElementById('stage'), layers = [...stage.querySelectorAll('.layer')], steps = [...document.querySelectorAll('.step')];
+const vid = document.getElementById('vidStage');
+let camTarget = 'world', active = null;
+function setStep(s) {
+  if (active === s) return; active = s; const L = s.dataset.l;
+  layers.forEach(l => l.classList.toggle('on', l.dataset.l === L || (L === 'map' && l.dataset.l === 'globe' && false)));
+  if (s.dataset.cam) camTarget = s.dataset.cam;
+  caption(L === 'phone' ? '' : (s.dataset.cap || ''));            // the demo video has its own captions
+  if (L === 'nums') count();
+  if (L === 'sheet') document.querySelectorAll('.hbar i').forEach((b, i) => setTimeout(() => b.style.width = b.dataset.w + '%', 250 + i * 350));
+  if (L === 'phone') vid.play().catch(() => {}); else vid.pause();
+}
+const prog = document.getElementById('prog'), tc = document.getElementById('tc');
+const fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function onScroll() {
+  const H = document.documentElement.scrollHeight - innerHeight, k = clamp(scrollY / H);
+  prog.style.width = k * 100 + '%'; tc.textContent = fmt(k * 90) + ' / 01:30';
+  const vh = innerHeight; let cur = steps[0];
+  for (const s of steps) { const r = s.getBoundingClientRect(); if (r.top < vh * .55) cur = s; }
+  setStep(cur);
+  // map drawing follows the scroll inside the two map steps
+  const m1 = steps.find(s => s.dataset.p === 'draw'), m2 = steps.find(s => s.dataset.p === 'route');
+  const p1 = clamp((vh * .75 - m1.getBoundingClientRect().top) / (m1.offsetHeight * .8)), p2 = clamp((vh * .7 - m2.getBoundingClientRect().top) / (m2.offsetHeight * .6));
+  outlines.forEach(p => { p.style.strokeDashoffset = p._L * (1 - ease(p1 * 1.15)); p.style.fillOpacity = clamp((p1 - .75) * 4); });
+  route.style.strokeDashoffset = RL * (1 - ease(p2));
+  pins.forEach((g, i) => g.classList.toggle('on', p2 > i * .45 + .02));
+}
+addEventListener('scroll', onScroll, {passive: true}); addEventListener('resize', onScroll);
+// timeline ticks for chapters
+const track = document.querySelector('.track');
+function ticks() { track.querySelectorAll('u').forEach(u => u.remove()); const H = document.documentElement.scrollHeight - innerHeight;
+  document.querySelectorAll('.step,.s').forEach(s => { const u = document.createElement('u'); u.style.left = clamp(s.offsetTop / H) * 100 + '%'; track.appendChild(u); }); }
+addEventListener('load', () => { ticks(); onScroll(); });
+
+/* ---------- sound buttons ---------- */
+document.querySelectorAll('.snd').forEach(b => b.onclick = () => { const v = document.getElementById(b.dataset.v); v.muted = !v.muted; b.textContent = v.muted ? '🔇 sound' : '🔊 on'; if (!v.muted) v.play(); });
+
+/* ---------- request form -> prefilled email ---------- */
+document.querySelectorAll('[data-plan]').forEach(a => a.addEventListener('click', () => { document.querySelector('#req select').value = a.dataset.plan; }));
+document.getElementById('req').onsubmit = e => { e.preventDefault(); const f = Object.fromEntries(new FormData(e.target));
+  const subj = `Explainer Kit ${f.plan} request: ${f.name}`;
+  const body = `Hi OSINT JOURNO team,\n\nI'd like the Explainer Kit ${f.plan}.\n\nName: ${f.name}\nEmail: ${f.email}\nCountry: ${f.country || '-'}\nWhat I make: ${f.about || '-'}\n\nPlease send me the ${f.plan === 'Free' ? 'download link' : f.plan === 'Custom' ? 'next steps and a quote' : 'payment link'}.\n\nThanks!`;
+  location.href = `mailto:${MAIL}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`; };
+document.getElementById('copy').onclick = e => { navigator.clipboard.writeText(MAIL); e.target.textContent = 'copied ✓'; setTimeout(() => e.target.textContent = 'copy', 1800); };
+</script>
+
+<!-- ---------- 3D globe (three.js) ---------- -->
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const box = document.getElementById('globe');
+let R; try { R = new THREE.WebGLRenderer({antialias: true, alpha: true}); } catch (e) { box.style.background = 'url(media/earth_night.jpg) center/cover'; throw e; }
+R.setPixelRatio(Math.min(devicePixelRatio, 2)); box.appendChild(R.domElement);
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(32, 1, .1, 100); cam.position.set(0, 0, 4.2);
+const tilt = new THREE.Group(), spin = new THREE.Group(); scene.add(tilt); tilt.add(spin);
+const tex = new THREE.TextureLoader().load('media/earth_night.jpg'); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+const day = new THREE.TextureLoader().load('media/earth_day.jpg'); day.colorSpace = THREE.SRGBColorSpace;
+const earth = new THREE.Mesh(new THREE.SphereGeometry(1, 96, 64), new THREE.ShaderMaterial({uniforms: {n: {value: tex}, d: {value: day}},
+  vertexShader: 'varying vec2 vU; varying vec3 vN; void main(){ vU = uv; vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: 'uniform sampler2D n, d; varying vec2 vU; varying vec3 vN; void main(){ vec3 L = normalize(vec3(-.55,.3,.8)); float k = smoothstep(-.15,.35,dot(vN,L));' +
+    ' vec3 c = mix(texture2D(n,vU).rgb * vec3(1.5,1.25,1.0) * 1.6, texture2D(d,vU).rgb * .85, k); float rim = pow(1. - max(dot(vN, vec3(0,0,1)), 0.), 3.); gl_FragColor = vec4(c + rim * vec3(.1,.45,.8), 1.); }'}));
+spin.add(earth);
+const atm = new THREE.Mesh(new THREE.SphereGeometry(1.12, 64, 48), new THREE.ShaderMaterial({side: THREE.BackSide, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false,
+  vertexShader: 'varying vec3 vN; void main(){ vN = normalize(normalMatrix * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+  fragmentShader: 'varying vec3 vN; void main(){ float i = pow(.72 - dot(vN, vec3(0,0,1)), 3.); gl_FragColor = vec4(.16,.7,1.,1.) * i * 1.4; }'}));
+scene.add(atm);
+const V = (lon, lat, r = 1) => { const p = (lon + 180) / 360 * Math.PI * 2, t = (90 - lat) / 180 * Math.PI; return new THREE.Vector3(-Math.cos(p) * Math.sin(t) * r, Math.cos(t) * r, Math.sin(p) * Math.sin(t) * r); };
+// arcs from Delhi
+const DEL = [77.2, 28.6], OUT = [[-0.13, 51.5], [-74, 40.7], [103.8, 1.35], [55.3, 25.2], [36.8, -1.3], [151.2, -33.9], [139.7, 35.7], [88.36, 22.57]];
+const COLS = [0x28cdff, 0xffd23f, 0x60c54f, 0xff9933];
+const arcs = OUT.map((b, i) => { const a = V(...DEL), c = V(...b), pts = [];
+  for (let k = 0; k <= 80; k++) { const t = k / 80; const v = a.clone().lerp(c, t).normalize(); v.multiplyScalar(1 + Math.sin(Math.PI * t) * (.12 + a.distanceTo(c) * .12)); pts.push(v); }
+  const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 80, .0055, 6, false);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({color: COLS[i % 4], transparent: true, opacity: .95, blending: THREE.AdditiveBlending, depthWrite: false}));
+  spin.add(m); return {m, n: g.index.count, t0: i * .55}; });
+const pingG = new THREE.RingGeometry(.02, .028, 40), pings = [DEL, [88.36, 22.57]].map((p, i) => { const r = new THREE.Mesh(pingG, new THREE.MeshBasicMaterial({color: i ? 0xffd23f : 0x28cdff, transparent: true, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false}));
+  r.position.copy(V(...p, 1.003)); r.lookAt(V(...p, 2)); spin.add(r); const dot = new THREE.Mesh(new THREE.CircleGeometry(.012, 20), new THREE.MeshBasicMaterial({color: i ? 0xffd23f : 0x28cdff}));
+  dot.position.copy(V(...p, 1.004)); dot.lookAt(V(...p, 2)); spin.add(dot); return r; });
+// camera presets: world spin, or India in front and close
+const india = V(80, 22), yIndia = -Math.atan2(india.x, india.z);
+let rotY = yIndia - 1.1, rotX = .2, dist = 4.2, shiftX = 0;
+function size() { const w = box.clientWidth, h = box.clientHeight; R.setSize(w, h); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+addEventListener('resize', size); size();
+const t0 = performance.now(); let last = t0;
+function frame(now) {
+  const gl = document.querySelector('.layer[data-l="globe"]');
+  if (!gl.classList.contains('on') || document.getElementById('stage').getBoundingClientRect().bottom < 0) { last = now; requestAnimationFrame(frame); return; }   // off screen: don't burn battery
+  const t = (now - t0) / 1000, dt = Math.min(.05, (now - last) / 1000); last = now;
+  const wide = innerWidth > 860, mode = window.__cam ? window.__cam() : 'world';
+  const tgt = mode === 'india' ? {y: yIndia, x: .38, d: 2.6} : {y: rotY + dt * .12, x: .22, d: wide ? 4.6 : 5.2};
+  if (mode === 'india') { let dy = ((tgt.y - rotY + Math.PI * 3) % (Math.PI * 2)) - Math.PI; rotY += dy * Math.min(1, dt * 2.2); } else rotY = tgt.y;
+  rotX += (tgt.x - rotX) * Math.min(1, dt * 2); dist += (tgt.d - dist) * Math.min(1, dt * 2);
+  shiftX += ((wide ? (mode === 'india' ? .55 : .95) : 0) - shiftX) * Math.min(1, dt * 3);
+  spin.rotation.y = rotY; tilt.rotation.x = rotX; cam.position.set(-shiftX * dist / 4.2, 0, dist); cam.lookAt(-shiftX * dist / 4.2, 0, 0);
+  arcs.forEach(a => { const k = ((t - a.t0) % 4.4) / 2.2; a.m.geometry.setDrawRange(0, Math.floor(Math.min(1, Math.max(0, k)) * a.n / 3) * 3); a.m.material.opacity = k > 1.6 ? Math.max(0, 1 - (k - 1.6) * 2.5) : .95; });
+  pings.forEach((p, i) => { const k = ((t + i * .7) % 1.6) / 1.6; p.scale.setScalar(1 + k * 3); p.material.opacity = 1 - k; });
+  R.render(scene, cam); requestAnimationFrame(frame);
+}
+window.__cam = () => (document.querySelector('.step[data-cam="india"]').getBoundingClientRect().top < innerHeight * .55) ? 'india' : 'world';
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
